@@ -30,19 +30,12 @@ Missing birth weight: 1 image(s); missing gestational age: 0
 
 ## HVDROPDB (external test)
 
-```
-camera  neo  retcam
-label              
-normal   50      49
-rop      15      49
-```
+Not available on this machine: the source .rar was not found.
 
 ## Dropped
 
 ```
 dataset   reason                                
-hvdropdb  conflicting labels for identical image     2
-          exact duplicate                           20
-shenzhen  conflicting labels for identical image     4
-          exact duplicate                            5
+shenzhen  conflicting labels for identical image    4
+          exact duplicate                           5
 ```
