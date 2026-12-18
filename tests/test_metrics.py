@@ -83,6 +83,32 @@ def test_bootstrap_ci_brackets_point_estimate():
     assert lo < hi
 
 
+def test_bootstrap_ci_by_infant_aggregates_image_level_input():
+    # The by_infant path takes image-level rows and aggregates inside each resample,
+    # so several images may share an infant id.
+    rng = np.random.default_rng(3)
+    y = rng.integers(0, 4, size=40)
+    probs = rng.dirichlet(np.ones(4) * 0.5, size=40)
+    probs[np.arange(40), y] += 0.35
+    probs /= probs.sum(axis=1, keepdims=True)
+    infants = [f"{i // 4:05d}" for i in range(40)]  # 10 infants, 4 images each
+
+    lo, hi = bootstrap_ci(y, probs, infants, "macro_f1", n=150, seed=0, by_infant=True)
+    assert 0.0 <= lo <= hi <= 1.0
+
+
+def test_bootstrap_ci_rejects_mismatched_lengths():
+    # The real bug this guards: infant-level rows paired with image-level ids.
+    y = np.array([0, 1, 2, 3])
+    with pytest.raises(ValueError, match="length mismatch"):
+        bootstrap_ci(y, onehot(0, 1, 2, 3), ["a", "b"], "macro_f1", n=5)
+
+
+def test_aggregate_by_infant_rejects_mismatched_lengths():
+    with pytest.raises(ValueError, match="length mismatch"):
+        aggregate_by_infant(np.array([0, 1]), onehot(0, 1), ["only_one"])
+
+
 def test_bootstrap_ci_is_deterministic_for_a_seed():
     rng = np.random.default_rng(1)
     y = rng.integers(0, 4, size=40)

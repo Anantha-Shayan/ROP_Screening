@@ -113,6 +113,8 @@ def fit(model: nn.Module, train_loader, val_loader, run_dir: Path,
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
 
+    # Measured on an RTX 3050: channels_last made EfficientNet-B0 about 5x slower
+    # here, and cudnn.benchmark re-tunes on every odd-sized final batch. Both left off.
     model.to(device)
     criterion = nn.CrossEntropyLoss(weight=class_weights.to(device),
                                     label_smoothing=LABEL_SMOOTHING)

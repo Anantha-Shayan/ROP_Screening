@@ -14,6 +14,15 @@ from rop.prepare import LABELS
 SEVERITY = {"normal": 0, "early": 1, "stage3": 2, "treated": 3}
 
 
+def _check_lengths(y_true: np.ndarray, probs: np.ndarray, infants: np.ndarray) -> None:
+    """Catch a mismatch loudly. Passing image-level ids beside infant-level rows gives a
+    plausible-looking but wrong interval, which is worse than a crash."""
+    if not (len(y_true) == len(probs) == len(infants)):
+        raise ValueError(
+            f"length mismatch: y_true {len(y_true)}, probs {len(probs)}, "
+            f"infants {len(infants)}. Infant-level rows need infant-level ids.")
+
+
 def any_rop_score(probs: np.ndarray) -> np.ndarray:
     """Probability that an eye is not normal."""
     return 1.0 - np.asarray(probs)[:, 0]
@@ -56,6 +65,7 @@ def aggregate_by_infant(y_true: np.ndarray, probs: np.ndarray, infants) -> tuple
     y_true = np.asarray(y_true)
     probs = np.asarray(probs)
     infants = np.asarray(infants, dtype=object)
+    _check_lengths(y_true, probs, infants)
 
     out_y, out_p = [], []
     for inf in sorted(set(infants.tolist())):
@@ -71,6 +81,7 @@ def bootstrap_ci(y_true, probs, infants, metric: str, n: int = 1000, seed: int =
     y_true = np.asarray(y_true)
     probs = np.asarray(probs)
     infants = np.asarray(infants, dtype=object)
+    _check_lengths(y_true, probs, infants)
 
     groups = sorted(set(infants.tolist()))
     rows = {g: np.flatnonzero(infants == g) for g in groups}

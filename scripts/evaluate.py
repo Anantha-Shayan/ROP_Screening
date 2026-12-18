@@ -92,8 +92,12 @@ def main() -> None:
         "labels": list(LABELS),
         "test_image_level": _with_ci(y, probs, test["infant_id"], False, args.bootstrap, 0),
     }
+    # aggregate_by_infant returns one row per infant, ordered by sorted infant id, so the
+    # id array for the bootstrap must be that same list, not the image-level column.
     yi, pi = aggregate_by_infant(y, probs, test["infant_id"])
-    metrics["test_infant_level"] = _with_ci(yi, pi, test["infant_id"], True, args.bootstrap, 0)
+    infant_ids = sorted(test["infant_id"].unique())
+    assert len(infant_ids) == len(yi), "infant rows and ids are out of step"
+    metrics["test_infant_level"] = _with_ci(yi, pi, infant_ids, False, args.bootstrap, 0)
 
     ext = evaluate_external(net, device, scaler, args.batch_size, args.workers, args.size)
     metrics["external_hvdropdb"] = ext if ext else "not available on this machine"

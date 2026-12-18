@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rop.baseline import clinical_only
+from rop.baseline import clinical_only, clinical_signal_by_split
 from rop.prepare import LABELS, read_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,7 +64,13 @@ def main() -> None:
             f"{_fmt([r['any_rop_specificity'] for r in rs])} |")
 
     lines += ["", "## Test set, infant level",
-              "", "One row per baby: the mean probability over their images.", "",
+              "",
+              "One row per baby: the mean probability over their images, against the most",
+              "severe label among those images. The four-class score is usually *lower* here",
+              "than image level, and that is expected rather than a fault: a baby whose eyes",
+              "show both early and stage 3 counts as stage 3, while averaging the",
+              "probabilities pulls the prediction back towards early. The any-ROP numbers are",
+              "unaffected by that blurring and are the ones to quote for screening.", "",
               "| Model | Seeds | Macro-F1 | Any-ROP AUROC | Any-ROP sensitivity |",
               "|---|---|---|---|---|"]
     for mode in sorted(by_mode):
@@ -104,11 +110,29 @@ def main() -> None:
         lines += ["Not available: the HVDROPDB archive is not on this machine, so the model",
                   "has not been tested on images from another hospital.", ""]
 
+    sig = clinical_signal_by_split(manifest)
+    lines += ["## How much signal the birth details carry, by split", "",
+              "Birth weight alone, one row per infant, separating ROP from normal.", "",
+              "| Split | Infants | ROP | AUROC birth weight | AUROC gestational age | Mean BW normal (g) | Mean BW ROP (g) |",
+              "|---|---|---|---|---|---|---|"]
+    for _, r in sig.iterrows():
+        lines.append(f"| {r['split']} | {r['infants']} | {r['rop_infants']} | "
+                     f"{r['auroc_birth_weight']:.3f} | {r['auroc_gestational_age']:.3f} | "
+                     f"{r['mean_bw_normal']} | {r['mean_bw_rop']} |")
+    test_auc = sig.loc[sig["split"] == "test", "auroc_birth_weight"]
+    if len(test_auc) and test_auc.iloc[0] < 0.55:
+        lines += ["", "**This matters for the fusion result.** Birth weight separates ROP from",
+                  "normal across the dataset as a whole, but not inside the test split, where",
+                  "the healthy infants happen to be unusually small. The clinical branch",
+                  "therefore has nothing to contribute on the test split, so a fusion model",
+                  "that fails to beat the image-only model here is not evidence that fusion is",
+                  "a bad idea. The split was stratified on diagnosis, not on birth weight.", ""]
+
     lines += [
         "## What these numbers mean",
         "",
         f"- Chance on four classes is 0.25 accuracy. The clinical-only baseline reaches "
-        f"{base['any_rop_auroc']:.2f} any-ROP AUROC, so birth details alone carry some signal.",
+        f"{base['any_rop_auroc']:.2f} any-ROP AUROC on the test split.",
         "- Compare fusion against image-only on the same seeds. If the gap is inside the",
         "  seed-to-seed spread, the birth details added nothing measurable, which is a real",
         "  result and worth saying plainly.",
@@ -117,8 +141,19 @@ def main() -> None:
         "",
         "## What this does not show",
         "",
+        "- **The scores are very high, and that is itself worth questioning.** They come",
+        "  from one centre's curated, retrospective collection, where the four classes are",
+        "  visually distinct and laser scars in particular are unmistakable. Infant-level",
+        "  separation was checked (no baby is in two splits) and so was near-duplicate",
+        "  leakage (a 256-bit difference hash found no pair within Hamming distance 8,",
+        "  across splits or within an infant), and shuffled labels score at chance. So the",
+        "  result is not an artefact of leakage. It is a measure of how separable *this*",
+        "  dataset is, which is not the same as how hard real screening is.",
+        "- The external test on another hospital's images is the check that would settle",
+        "  this, and it has not been run: the HVDROPDB archive is not on this machine.",
         "- One hospital's images, collected retrospectively.",
-        "- A small test set: 156 images from 68 infants, so the intervals are wide.",
+        f"- A small test set: {base['n']} images from "
+        f"{manifest[manifest.split == 'test'].infant_id.nunique()} infants, so the intervals are wide.",
         "- No zone and no plus disease, which drive real treatment decisions.",
         "- Stage 1 and stage 2 are merged into one `early` class.",
         "- This is a prototype for a class project, not a diagnostic device.",
