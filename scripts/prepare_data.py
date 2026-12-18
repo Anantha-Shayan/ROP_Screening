@@ -62,7 +62,7 @@ def main() -> None:
               if len(hv) else ["Not available on this machine: the source .rar was not found.", ""])
     lines += ["## Dropped", "", "```", dropped.groupby(["dataset", "reason"]).size().to_string(), "```", ""]
     report = "\n".join(lines)
-    (ROOT / "docs/data_report.md").write_text(report)
+    (ROOT / "docs/data_report.md").write_text(report, encoding="utf-8")
     print(report)
 
 

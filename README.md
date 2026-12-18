@@ -28,14 +28,22 @@ python -m venv .venv
 Pick the CUDA index that matches your driver; `cu128` suits an RTX 30-series or newer.
 
 ## Training
+
+Everything at once (6 runs, roughly 40 minutes on an RTX 3050):
 ```
-python scripts/train.py --mode image  --seed 42     # then 43, 44
-python scripts/train.py --mode fusion --seed 42
+python scripts/check_leakage.py                     # gate: no infant or near-duplicate across splits
+python scripts/run_all.py --seeds 42 43 44          # trains, evaluates, writes docs/results.md
+```
+
+Or one run at a time:
+```
+python scripts/train.py --mode image  --seed 42     # --mode fusion for the clinical branch
 python scripts/evaluate.py --run runs/image_s42     # scores the test split once
+python scripts/sanity.py --run runs/image_s42       # shuffled-label and confident-error check
 python scripts/report.py                            # writes docs/results.md
-python scripts/sanity.py --run runs/image_s42       # shuffled-label and error check
 ```
-`runs/` is git-ignored; `docs/results.md` is committed.
+`runs/` is git-ignored; `docs/results.md` is committed. On a 4 GB card use
+`--batch-size 8`. Design notes and what was measured: `docs/phase2-plan.md`.
 
 ## Data (nothing under `data/` is committed)
 - **Shenzhen** ROP dataset (Figshare 25514449): training, validation and test. Figshare lists no

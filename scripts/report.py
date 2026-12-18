@@ -29,7 +29,7 @@ def _fmt(values: list[float]) -> str:
 def main() -> None:
     runs = []
     for p in sorted(RUNS.glob("*/metrics.json")):
-        runs.append(json.loads(p.read_text()))
+        runs.append(json.loads(p.read_text(encoding="utf-8")))
     if not runs:
         raise SystemExit("no runs/*/metrics.json found; run scripts/evaluate.py first")
 
@@ -161,7 +161,9 @@ def main() -> None:
     ]
 
     out = ROOT / "docs/results.md"
-    out.write_text("\n".join(lines))
+    # Explicit UTF-8: on Windows write_text defaults to the locale encoding, which
+    # writes the +/- sign as a byte that is not valid UTF-8.
+    out.write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 
 
