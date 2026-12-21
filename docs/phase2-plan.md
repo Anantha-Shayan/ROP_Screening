@@ -96,10 +96,9 @@ because choosing a split after seeing what it contains is a form of peeking.
 
 ## Not done
 
-- **The external test set is missing.** HVDROPDB needs a local `.rar` that is not on
-  this machine, so the model has not been checked on another hospital's images. This is
-  the single biggest gap: every number comes from one centre. `scripts/get_data.py`
-  will pick the archive up from `ROP_HVDROPDB_RAR` or the Desktop folder if it is
-  restored, and `scripts/evaluate.py` scores it automatically once present.
+- **Done on 21 December: the external test.** The models were retrained on a second machine
+  that has the HVDROPDB archive (the first machine's weights were never shared), so scores
+  differ slightly from the first set. ROP photos caught fall from 0.97 to 0.72 on the Indian
+  photos. See `docs/results.md`.
 - No zone and no plus disease, which are what drive real treatment decisions.
 - Stage 1 and stage 2 are merged into one `early` class.
