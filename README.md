@@ -45,6 +45,20 @@ python scripts/report.py                            # writes docs/results.md
 `runs/` is git-ignored; `docs/results.md` is committed. On a 4 GB card use
 `--batch-size 8`. Design notes and what was measured: `docs/phase2-plan.md`.
 
+## Demo
+
+```
+.venv/bin/pip install -r requirements-demo.txt
+.venv/bin/python scripts/build_guard.py    # once per trained model
+.venv/bin/python -m demo.app               # then open http://127.0.0.1:8000
+```
+Needs trained weights in `runs/` (git-ignored: train them, or copy the folder from the
+machine that did). Runs offline, on the GPU if there is one. It uses the image-only run
+with the best validation score. What to show and say: `docs/demo-guide.md`.
+
+The input check in `build_guard.py` refuses pictures that are not retinal photos. Its limits
+come from training and validation photos only.
+
 ## Data (nothing under `data/` is committed)
 - **Shenzhen** ROP dataset (Figshare 25514449): training, validation and test. Figshare lists no
   licence for it, so check the paper's terms before sharing the images.

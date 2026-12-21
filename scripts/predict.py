@@ -9,15 +9,15 @@ exactly the same preparation as the training images (black border cropped, padde
 square, resized), so what the model sees matches what it was trained on.
 """
 import argparse
-import tempfile
 from pathlib import Path
 
 import pandas as pd
 import torch
+from PIL import Image
 
 from rop.dataset import ClinicalScaler, build_transform
-from rop.images import preprocess_image
-from rop.model import RopNet
+from rop.images import prepare_image
+from rop.inference import load_model
 from rop.prepare import LABELS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,22 +31,10 @@ MEANING = {
 }
 
 
-def load_model(run: Path):
-    ckpt = torch.load(run / "best.pt", map_location="cpu", weights_only=False)
-    net = RopNet(mode=ckpt["mode"], pretrained=False)
-    net.load_state_dict(ckpt["model"])
-    net.eval()
-    return net, ckpt["mode"], ClinicalScaler.load(run / "scaler.json")
-
-
 def prepare(path: Path, size: int) -> torch.Tensor:
     """Crop, square and resize exactly as Phase 1 did, then normalise as in training."""
-    with tempfile.TemporaryDirectory() as tmp:
-        dst = Path(tmp) / "prepared.jpg"
-        preprocess_image(path, dst, size=size)
-        from PIL import Image
-        with Image.open(dst) as im:
-            return build_transform(train=False, size=size)(im.convert("RGB"))
+    with Image.open(path) as im:
+        return build_transform(train=False, size=size)(prepare_image(im, size))
 
 
 def clinical_vector(scaler: ClinicalScaler, ga, bw, sex) -> torch.Tensor:

@@ -8,8 +8,8 @@ once per model, after the checkpoint had been chosen on validation data.
 | Model | Seeds | Macro-F1 | Accuracy | Any-ROP AUROC | Any-ROP sensitivity | Any-ROP specificity |
 |---|---|---|---|---|---|---|
 | Clinical only (logistic regression) | - | 0.219 | 0.333 | 0.405 | 0.820 | 0.147 |
-| Image + birth details (fusion) | 3 | 0.959 ± 0.005 | 0.962 ± 0.005 | 1.000 ± 0.000 | 0.984 ± 0.007 | 1.000 ± 0.000 |
-| Image only | 3 | 0.940 ± 0.023 | 0.944 ± 0.020 | 1.000 ± 0.000 | 0.973 ± 0.027 | 1.000 ± 0.000 |
+| Image + birth details (fusion) | 3 | 0.941 ± 0.009 | 0.944 ± 0.008 | 1.000 ± 0.001 | 0.967 ± 0.024 | 1.000 ± 0.000 |
+| Image only | 3 | 0.936 ± 0.007 | 0.940 ± 0.006 | 1.000 ± 0.000 | 0.973 ± 0.015 | 1.000 ± 0.000 |
 
 ## Test set, infant level
 
@@ -22,26 +22,41 @@ unaffected by that blurring and are the ones to quote for screening.
 
 | Model | Seeds | Macro-F1 | Any-ROP AUROC | Any-ROP sensitivity |
 |---|---|---|---|---|
-| Image + birth details (fusion) | 3 | 0.869 ± 0.008 | 1.000 ± 0.000 | 0.942 ± 0.000 |
-| Image only | 3 | 0.853 ± 0.009 | 1.000 ± 0.000 | 0.936 ± 0.009 |
+| Image + birth details (fusion) | 3 | 0.876 ± 0.012 | 0.999 ± 0.002 | 0.942 ± 0.000 |
+| Image only | 3 | 0.842 ± 0.023 | 1.000 ± 0.000 | 0.936 ± 0.009 |
 
-## Confusion matrix (fusion_s44, best on validation)
+## Confusion matrix (image_s44, best on validation)
 
 Rows are the true label, columns the prediction.
 
 | true \ predicted | normal | early | stage3 | treated |
 |---|---|---|---|---|
 | **normal** | 34 | 0 | 0 | 0 |
-| **early** | 1 | 34 | 1 | 0 |
-| **stage3** | 0 | 4 | 33 | 0 |
-| **treated** | 1 | 0 | 0 | 48 |
+| **early** | 2 | 31 | 3 | 0 |
+| **stage3** | 0 | 2 | 35 | 0 |
+| **treated** | 0 | 0 | 1 | 48 |
 
-Recall per class: normal 1.00, early 0.94, stage3 0.89, treated 0.98
+Recall per class: normal 1.00, early 0.86, stage3 0.95, treated 0.98
 
 ## External test (HVDROPDB, India)
 
-Not available: the HVDROPDB archive is not on this machine, so the model
-has not been tested on images from another hospital.
+Photos from another hospital, never used for training or for choosing a model.
+This set only records ROP or normal, so it is scored as any-ROP. Mean and spread
+over seeds. The fusion model gets training-average birth details here, because
+this set has none.
+
+| Model | Camera | Images | ROP | Sensitivity | Specificity | AUROC |
+|---|---|---|---|---|---|---|
+| Image only | all | 163 | 64 | 0.719 ± 0.080 | 0.939 ± 0.016 | 0.956 ± 0.014 |
+| Image only | neo | 65 | 15 | 0.689 ± 0.113 | 0.973 ± 0.009 | 0.951 ± 0.028 |
+| Image only | retcam | 98 | 49 | 0.728 ± 0.077 | 0.905 ± 0.025 | 0.947 ± 0.022 |
+| Fusion | all | 163 | 64 | 0.740 ± 0.027 | 0.926 ± 0.027 | 0.954 ± 0.019 |
+| Fusion | neo | 65 | 15 | 0.778 ± 0.063 | 0.960 ± 0.043 | 0.959 ± 0.015 |
+| Fusion | retcam | 98 | 49 | 0.728 ± 0.025 | 0.891 ± 0.010 | 0.948 ± 0.017 |
+
+Read the per-camera rows as well as the combined one: the Neo camera has far
+fewer ROP images, so a combined score can partly reflect which camera took
+the picture.
 
 ## How much signal the birth details carry, by split
 
@@ -63,7 +78,7 @@ comparison lands. The split was stratified on diagnosis, not birth weight.
 
 ## Does adding the birth details help?
 
-Macro-F1 on the test split: image only 0.940, fusion 0.959, a difference of +0.019. The widest seed-to-seed spread is 0.023.
+Macro-F1 on the test split: image only 0.936, fusion 0.941, a difference of +0.005. The widest seed-to-seed spread is 0.009.
 
 The gap is inside the seed-to-seed spread, so these runs do not show that
 the birth details add anything measurable. That is a real result, not a
@@ -88,9 +103,9 @@ failure, and it is worth saying plainly.
   across splits or within an infant), and shuffled labels score at chance. So the
   result is not an artefact of leakage. It is a measure of how separable *this*
   dataset is, which is not the same as how hard real screening is.
-- The external test on another hospital's images is the check that would settle
-  this, and it has not been run: the HVDROPDB archive is not on this machine.
-- One hospital's images, collected retrospectively.
+- The external test above is small, and it only records ROP or normal, so staging
+  has not been checked on another hospital's images.
+- Training images come from one hospital, collected retrospectively.
 - A small test set: 156 images from 68 infants, so the intervals are wide.
 - No zone and no plus disease, which drive real treatment decisions.
 - Stage 1 and stage 2 are merged into one `early` class.

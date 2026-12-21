@@ -1,0 +1,5 @@
+-r requirements-train.txt
+fastapi
+uvicorn
+python-multipart
+httpx
