@@ -64,6 +64,28 @@ def _ablation_verdict(by_mode: dict[str, list[dict]], weak_bw: bool) -> list[str
     return out + [""]
 
 
+def _external(by_mode: dict[str, list[dict]]) -> list[str]:
+    """Any-ROP scores on another hospital's photos, averaged over seeds."""
+    out = ["## External test (HVDROPDB, India)", "",
+           "Photos from another hospital, never used for training or for choosing a model.",
+           "This set only records ROP or normal, so it is scored as any-ROP. Mean and spread",
+           "over seeds. The fusion model gets training-average birth details here, because",
+           "this set has none.", "",
+           "| Model | Camera | Images | ROP | Sensitivity | Specificity | AUROC |",
+           "|---|---|---|---|---|---|---|"]
+    for mode in ("image", "fusion"):
+        ext = [r["external_hvdropdb"] for r in by_mode.get(mode, [])
+               if isinstance(r.get("external_hvdropdb"), dict)]
+        for cam in (ext[0] if ext else {}):
+            out.append(f"| {'Image only' if mode == 'image' else 'Fusion'} | {cam} | "
+                       f"{ext[0][cam]['n']} | {ext[0][cam]['n_rop']} | "
+                       + " | ".join(_fmt([e[cam][k] for e in ext])
+                                    for k in ("sensitivity", "specificity", "auroc")) + " |")
+    return out + ["", "Read the per-camera rows as well as the combined one: the Neo camera has far",
+                  "fewer ROP images, so a combined score can partly reflect which camera took",
+                  "the picture.", ""]
+
+
 def main() -> None:
     runs = []
     for p in sorted(RUNS.glob("*/metrics.json")):
@@ -132,21 +154,11 @@ def main() -> None:
     lines += ["", "Recall per class: " +
               ", ".join(f"{n} {r:.2f}" for n, r in zip(LABELS, recall) if r is not None), ""]
 
-    ext = best.get("external_hvdropdb")
-    lines += ["## External test (HVDROPDB, India)", ""]
-    if isinstance(ext, dict):
-        lines += ["| Camera | Images | ROP | Sensitivity | Specificity | AUROC |", "|---|---|---|---|---|---|"]
-        for cam, m in ext.items():
-            def f(v):
-                return "n/a" if v is None else f"{v:.3f}"
-            lines.append(f"| {cam} | {m['n']} | {m['n_rop']} | {f(m['sensitivity'])} | "
-                         f"{f(m['specificity'])} | {f(m['auroc'])} |")
-        lines += ["", "Read the per-camera rows, not the combined one: the Neo camera has far",
-                  "fewer ROP images, so a good combined score can come partly from the model",
-                  "recognising which camera took the picture.", ""]
-    else:
-        lines += ["Not available: the HVDROPDB archive is not on this machine, so the model",
-                  "has not been tested on images from another hospital.", ""]
+    has_ext = any(isinstance(r.get("external_hvdropdb"), dict) for r in runs)
+    lines += _external(by_mode) if has_ext else [
+        "## External test (HVDROPDB, India)", "",
+        "Not available: the HVDROPDB archive is not on this machine, so the model",
+        "has not been tested on images from another hospital.", ""]
 
     sig = clinical_signal_by_split(manifest)
     lines += ["## How much signal the birth details carry, by split", "",
@@ -190,9 +202,11 @@ def main() -> None:
         "  across splits or within an infant), and shuffled labels score at chance. So the",
         "  result is not an artefact of leakage. It is a measure of how separable *this*",
         "  dataset is, which is not the same as how hard real screening is.",
-        "- The external test on another hospital's images is the check that would settle",
-        "  this, and it has not been run: the HVDROPDB archive is not on this machine.",
-        "- One hospital's images, collected retrospectively.",
+        *(["- The external test above is small, and it only records ROP or normal, so staging",
+           "  has not been checked on another hospital's images."] if has_ext else
+          ["- The external test on another hospital's images is the check that would settle",
+           "  this, and it has not been run: the HVDROPDB archive is not on this machine."]),
+        "- Training images come from one hospital, collected retrospectively.",
         f"- A small test set: {base['n']} images from "
         f"{manifest[manifest.split == 'test'].infant_id.nunique()} infants, so the intervals are wide.",
         "- No zone and no plus disease, which drive real treatment decisions.",
