@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROP staging from retinal photos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>ROP staging from retinal photos</h1>
+  <nav aria-label="Views">
+    <button class="tab" data-view="examine" aria-current="page">Examine a photo</button>
+    <button class="tab" data-view="results">How well it works</button>
+  </nav>
+</header>
+
+<main id="examine">
+  <div class="bench">
+    <aside class="picker" aria-label="Choose a photo">
+      <label for="source">Photos the model never saw</label>
+      <select id="source">
+        <option value="shenzhen">Same hospital</option>
+        <option value="india">Hospital in India</option>
+      </select>
+      <div id="thumbs" class="thumbs"></div>
+      <button id="shuffle" class="plain">Draw 8 more at random</button>
+      <label class="plain upload" for="file">Upload a photo</label>
+      <input id="file" type="file" accept="image/*">
+    </aside>
+
+    <section class="pane" aria-label="Photo">
+      <div class="lightbox" id="lightbox">
+        <img id="photo" alt="Retinal photo being examined" hidden>
+        <img id="heat" alt="" hidden>
+        <p id="drop-hint">Drop the photo to examine it</p>
+      </div>
+      <div class="under">
+        <label for="opacity" id="heat-label">Attention heatmap</label>
+        <input id="opacity" type="range" min="0" max="100" value="0">
+      </div>
+    </section>
+
+    <section class="readout" aria-live="polite" aria-label="Result">
+      <div id="verdict"></div>
+      <div id="bars" class="bars"></div>
+      <p id="bars-note" class="note">Select a stage to see which areas of the photo point to it.</p>
+      <div id="truth" class="truth"></div>
+      <div id="quality" class="quality"></div>
+    </section>
+  </div>
+
+  <section class="disturb">
+    <div class="text">
+      <h2>Try to fool it</h2>
+      <p>Change the photo and watch whether the answer holds.</p>
+    </div>
+    <div class="slider"><label for="rotate">Rotate</label><input id="rotate" type="range" min="-180" max="180" step="5" value="0"><output id="rotate-out"></output></div>
+    <div class="slider"><label for="brightness">Brightness</label><input id="brightness" type="range" min="0.3" max="1.8" step="0.05" value="1"><output id="brightness-out"></output></div>
+    <div class="slider"><label for="blur">Blur</label><input id="blur" type="range" min="0" max="8" step="0.5" value="0"><output id="blur-out"></output></div>
+    <button id="reset" class="plain">Reset</button>
+  </section>
+
+  <section class="steps">
+    <h2>What the computer does with the photo</h2>
+    <ol id="steps"></ol>
+  </section>
+</main>
+
+<main id="results" hidden></main>
+
+<footer>Student research prototype. Not a diagnostic device; an eye specialist makes the decision.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
