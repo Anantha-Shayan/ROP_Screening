@@ -7,8 +7,8 @@ once per model, after the checkpoint had been chosen on validation data.
 
 | Model | Seeds | Macro-F1 | Accuracy | Any-ROP AUROC | Any-ROP sensitivity | Any-ROP specificity |
 |---|---|---|---|---|---|---|
-| Clinical only (logistic regression) | - | 0.216 | 0.327 | 0.405 | 0.795 | 0.147 |
-| Image + birth details (fusion) | 3 | 0.945 ± 0.010 | 0.949 ± 0.009 | 0.999 ± 0.001 | 0.970 ± 0.017 | 1.000 ± 0.000 |
+| Clinical only (logistic regression) | - | 0.219 | 0.333 | 0.405 | 0.820 | 0.147 |
+| Image + birth details (fusion) | 3 | 0.959 ± 0.005 | 0.962 ± 0.005 | 1.000 ± 0.000 | 0.984 ± 0.007 | 1.000 ± 0.000 |
 | Image only | 3 | 0.940 ± 0.023 | 0.944 ± 0.020 | 1.000 ± 0.000 | 0.973 ± 0.027 | 1.000 ± 0.000 |
 
 ## Test set, infant level
@@ -22,7 +22,7 @@ unaffected by that blurring and are the ones to quote for screening.
 
 | Model | Seeds | Macro-F1 | Any-ROP AUROC | Any-ROP sensitivity |
 |---|---|---|---|---|
-| Image + birth details (fusion) | 3 | 0.871 ± 0.015 | 0.999 ± 0.002 | 0.942 ± 0.000 |
+| Image + birth details (fusion) | 3 | 0.869 ± 0.008 | 1.000 ± 0.000 | 0.942 ± 0.000 |
 | Image only | 3 | 0.853 ± 0.009 | 1.000 ± 0.000 | 0.936 ± 0.009 |
 
 ## Confusion matrix (fusion_s44, best on validation)
@@ -32,11 +32,11 @@ Rows are the true label, columns the prediction.
 | true \ predicted | normal | early | stage3 | treated |
 |---|---|---|---|---|
 | **normal** | 34 | 0 | 0 | 0 |
-| **early** | 3 | 32 | 1 | 0 |
+| **early** | 1 | 34 | 1 | 0 |
 | **stage3** | 0 | 4 | 33 | 0 |
 | **treated** | 1 | 0 | 0 | 48 |
 
-Recall per class: normal 1.00, early 0.89, stage3 0.89, treated 0.98
+Recall per class: normal 1.00, early 0.94, stage3 0.89, treated 0.98
 
 ## External test (HVDROPDB, India)
 
@@ -49,21 +49,29 @@ Birth weight alone, one row per infant, separating ROP from normal.
 
 | Split | Infants | ROP | AUROC birth weight | AUROC gestational age | Mean BW normal (g) | Mean BW ROP (g) |
 |---|---|---|---|---|---|---|
-| train | 344 | 254 | 0.691 | 0.689 | 1485 | 1176 |
+| train | 343 | 253 | 0.690 | 0.688 | 1485 | 1180 |
 | val | 70 | 53 | 0.714 | 0.727 | 1455 | 1146 |
 | test | 67 | 49 | 0.497 | 0.447 | 1209 | 1223 |
-| all | 481 | 356 | 0.666 | 0.658 | 1441 | 1178 |
+| all | 480 | 355 | 0.665 | 0.658 | 1441 | 1181 |
 
 **This matters for the fusion result.** Birth weight separates ROP from
 normal across the dataset as a whole, but not inside the test split, where
-the healthy infants happen to be unusually small. The clinical branch
-therefore has nothing to contribute on the test split, so a fusion model
-that fails to beat the image-only model here is not evidence that fusion is
-a bad idea. The split was stratified on diagnosis, not on birth weight.
+the healthy infants happen to be unusually small. Birth weight therefore
+has little to contribute on this test split, whichever way the fusion
+comparison lands. The split was stratified on diagnosis, not birth weight.
+
+
+## Does adding the birth details help?
+
+Macro-F1 on the test split: image only 0.940, fusion 0.959, a difference of +0.019. The widest seed-to-seed spread is 0.023.
+
+The gap is inside the seed-to-seed spread, so these runs do not show that
+the birth details add anything measurable. That is a real result, not a
+failure, and it is worth saying plainly.
 
 ## What these numbers mean
 
-- Chance on four classes is 0.25 accuracy. The clinical-only baseline reaches 0.41 any-ROP AUROC on the test split.
+- Chance on four classes is 0.25 accuracy. The clinical-only baseline reaches 0.40 any-ROP AUROC on the test split.
 - Compare fusion against image-only on the same seeds. If the gap is inside the
   seed-to-seed spread, the birth details added nothing measurable, which is a real
   result and worth saying plainly.

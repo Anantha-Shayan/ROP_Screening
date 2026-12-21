@@ -26,6 +26,44 @@ def _fmt(values: list[float]) -> str:
     return f"{statistics.mean(vals):.3f} ± {statistics.pstdev(vals):.3f}"
 
 
+def _ablation_verdict(by_mode: dict[str, list[dict]], weak_bw: bool) -> list[str]:
+    """Compare fusion against image-only and state the result the runs support."""
+    def f1s(mode):
+        return [r["test_image_level"]["macro_f1"] for r in by_mode.get(mode, [])]
+
+    img, fus = f1s("image"), f1s("fusion")
+    if not img or not fus:
+        return []
+
+    mi, mf = statistics.mean(img), statistics.mean(fus)
+    gap = mf - mi
+    # The spread that a difference has to clear before it means anything.
+    spread = max(statistics.pstdev(img) if len(img) > 1 else 0.0,
+                 statistics.pstdev(fus) if len(fus) > 1 else 0.0)
+    out = ["", "## Does adding the birth details help?", "",
+           f"Macro-F1 on the test split: image only {mi:.3f}, fusion {mf:.3f}, "
+           f"a difference of {gap:+.3f}. The widest seed-to-seed spread is {spread:.3f}.", ""]
+
+    if abs(gap) <= spread:
+        out += ["The gap is inside the seed-to-seed spread, so these runs do not show that",
+                "the birth details add anything measurable. That is a real result, not a",
+                "failure, and it is worth saying plainly."]
+    elif gap > 0:
+        out += ["Fusion is ahead by more than the seed-to-seed spread, and across seeds it is",
+                f"also the steadier of the two ({statistics.pstdev(fus):.3f} against "
+                f"{statistics.pstdev(img):.3f}). On this evidence the birth details do help,",
+                "though with three seeds and 68 test infants the comparison is suggestive",
+                "rather than settled."]
+        if weak_bw:
+            out += ["", "Note that birth weight carries almost no signal inside this test split,",
+                    "so whatever the clinical branch contributes here is coming mostly from",
+                    "gestational age rather than from birth weight."]
+    else:
+        out += ["Image only is ahead by more than the seed-to-seed spread: on these runs the",
+                "birth details make the model worse, not better."]
+    return out + [""]
+
+
 def main() -> None:
     runs = []
     for p in sorted(RUNS.glob("*/metrics.json")):
@@ -120,13 +158,16 @@ def main() -> None:
                      f"{r['auroc_birth_weight']:.3f} | {r['auroc_gestational_age']:.3f} | "
                      f"{r['mean_bw_normal']} | {r['mean_bw_rop']} |")
     test_auc = sig.loc[sig["split"] == "test", "auroc_birth_weight"]
-    if len(test_auc) and test_auc.iloc[0] < 0.55:
+    weak_bw = bool(len(test_auc) and test_auc.iloc[0] < 0.55)
+    if weak_bw:
         lines += ["", "**This matters for the fusion result.** Birth weight separates ROP from",
                   "normal across the dataset as a whole, but not inside the test split, where",
-                  "the healthy infants happen to be unusually small. The clinical branch",
-                  "therefore has nothing to contribute on the test split, so a fusion model",
-                  "that fails to beat the image-only model here is not evidence that fusion is",
-                  "a bad idea. The split was stratified on diagnosis, not on birth weight.", ""]
+                  "the healthy infants happen to be unusually small. Birth weight therefore",
+                  "has little to contribute on this test split, whichever way the fusion",
+                  "comparison lands. The split was stratified on diagnosis, not birth weight.", ""]
+
+    # Say which way the ablation actually went, rather than assuming it either way.
+    lines += _ablation_verdict(by_mode, weak_bw)
 
     lines += [
         "## What these numbers mean",
