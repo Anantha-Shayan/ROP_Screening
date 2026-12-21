@@ -38,6 +38,10 @@ def load_shenzhen(xlsx: Path, image_root: Path) -> pd.DataFrame:
     df["image_path"] = df["img_name"].map(lambda n: str(paths[n]))
     df["label"] = df["img_name"].map(label_from_name)
     df["ga_weeks"] = df["ga_w"] + df["ga_d"] / 7
+    # A birth weight of 0 g is the source sheet's way of saying "not recorded".
+    # Left as 0 it reads as a real value nearly 1,200 g below the mean and drags
+    # the training statistics with it, so it becomes missing here.
+    df.loc[df["bw_g"] <= 0, "bw_g"] = pd.NA
     df["sex"] = df["sex"].map({"Female": "F", "Male": "M"})
     df = df.rename(columns={"ID": "infant_id"})
     return df[["image_path", "img_name", "infant_id", "eye", "label", "sex", "ga_weeks", "bw_g"]]

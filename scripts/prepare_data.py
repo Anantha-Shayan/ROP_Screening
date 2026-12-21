@@ -34,12 +34,16 @@ def main() -> None:
     sz = process(sz, "sz")
     sz.to_csv(OUT / "manifest.csv", index=False)
 
+    # The external set is optional: it needs a local .rar that may not be on this machine.
     hv = load_hvdropdb(RAW / "hvdropdb")
-    hv, hv_drop = drop_duplicates(hv)
-    hv = process(hv, "hv")
-    hv.to_csv(OUT / "external.csv", index=False)
-
-    dropped = pd.concat([sz_drop.assign(dataset="shenzhen"), hv_drop.assign(dataset="hvdropdb")])
+    if len(hv):
+        hv, hv_drop = drop_duplicates(hv)
+        hv = process(hv, "hv")
+        hv.to_csv(OUT / "external.csv", index=False)
+        dropped = pd.concat([sz_drop.assign(dataset="shenzhen"), hv_drop.assign(dataset="hvdropdb")])
+    else:
+        print("no HVDROPDB images in data/raw/hvdropdb; external.csv not written")
+        dropped = sz_drop.assign(dataset="shenzhen")
     dropped[["dataset", "img_name", "label", "reason"]].to_csv(OUT / "dropped.csv", index=False)
 
     lines = ["# Data report", "", "## Shenzhen (train / val / test)", ""]
@@ -52,11 +56,13 @@ def main() -> None:
                                  mean_ga_weeks=("ga_weeks", "mean"), mean_bw_g=("bw_g", "mean")).reindex(list(LABELS)).round(1)
     lines += ["Per class:", "", "```", cl.to_string(), "```", ""]
     lines += [f"Missing birth weight: {int(sz.bw_g.isna().sum())} image(s); missing gestational age: {int(sz.ga_weeks.isna().sum())}", ""]
-    lines += ["## HVDROPDB (external test)", "", "```",
-              hv.pivot_table(index="label", columns="camera", values="image_path", aggfunc="count", fill_value=0).to_string(), "```", ""]
+    lines += ["## HVDROPDB (external test)", ""]
+    lines += (["```", hv.pivot_table(index="label", columns="camera", values="image_path",
+                                     aggfunc="count", fill_value=0).to_string(), "```", ""]
+              if len(hv) else ["Not available on this machine: the source .rar was not found.", ""])
     lines += ["## Dropped", "", "```", dropped.groupby(["dataset", "reason"]).size().to_string(), "```", ""]
     report = "\n".join(lines)
-    (ROOT / "docs/data_report.md").write_text(report)
+    (ROOT / "docs/data_report.md").write_text(report, encoding="utf-8")
     print(report)
 
 

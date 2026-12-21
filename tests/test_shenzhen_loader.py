@@ -25,3 +25,30 @@ def test_missing_birth_weight_is_nan_and_ids_keep_zeros(tmp_path):
     assert row.infant_id == "00095" and row.label == "normal" and row.sex == "F"
     assert row.ga_weeks == pytest.approx(29 + 6 / 7)
     assert pd.isna(row.bw_g)
+
+
+def test_zero_birth_weight_is_treated_as_missing(tmp_path):
+    """0 g is impossible: the source sheet uses it for 'not recorded'."""
+    import pandas as pd
+    from PIL import Image
+
+    from rop.prepare import load_shenzhen
+
+    img_dir = tmp_path / "imgs"
+    img_dir.mkdir()
+    for name in ("Normal_1.jpg", "Stage_3_ROP_2.jpg"):
+        Image.new("RGB", (8, 8)).save(img_dir / name)
+
+    xlsx = tmp_path / "info.xlsx"
+    with pd.ExcelWriter(xlsx) as w:
+        pd.DataFrame({"ID": ["00001", "00002"],
+                      "img_name": ["Normal_1.jpg", "Stage_3_ROP_2.jpg"],
+                      "eye": ["OD", "OS"]}).to_excel(w, sheet_name="imgs", index=False)
+        pd.DataFrame({"ID": ["00001", "00002"], "Gender": ["Female", "Male"],
+                      "Gestational age at birth(week)": [30, 26],
+                      "Gestational age at birth(day)": [0, 2],
+                      "Birth weight(g)": [1400, 0]}).to_excel(w, sheet_name="clin", index=False)
+
+    df = load_shenzhen(xlsx, img_dir).set_index("infant_id")
+    assert df.loc["00001", "bw_g"] == 1400
+    assert pd.isna(df.loc["00002", "bw_g"]), "0 g must become NaN, not stay 0"

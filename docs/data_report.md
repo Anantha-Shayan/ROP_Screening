@@ -22,27 +22,20 @@ Per class:
 label                                             
 normal      236      130           30.1     1420.8
 early       253      158           28.5     1179.6
-stage3      259      161           28.6     1152.3
-treated     342      163           28.8     1173.9
+stage3      259      161           28.6     1156.8
+treated     342      163           28.8     1180.9
 ```
 
-Missing birth weight: 1 image(s); missing gestational age: 0
+Missing birth weight: 4 image(s); missing gestational age: 0
 
 ## HVDROPDB (external test)
 
-```
-camera  neo  retcam
-label              
-normal   50      49
-rop      15      49
-```
+Not available on this machine: the source .rar was not found.
 
 ## Dropped
 
 ```
 dataset   reason                                
-hvdropdb  conflicting labels for identical image     2
-          exact duplicate                           20
-shenzhen  conflicting labels for identical image     4
-          exact duplicate                            5
+shenzhen  conflicting labels for identical image    4
+          exact duplicate                           5
 ```
